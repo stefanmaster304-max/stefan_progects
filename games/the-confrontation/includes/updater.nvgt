@@ -276,6 +276,32 @@ bool wait_for_hidden_process(updater_process@ child, bool unused_flag = false)
 	return run("powershell.exe", child.ps_args, true, true);
 }
 
+void log_updater_error(const string&in context, const string&in detail = "")
+{
+	file f;
+	if (!f.open("updater_error.log", "a")) return;
+	f.write("[" + context + "] " + detail + "\r\n");
+	if (file_exists("update_temp/extract_sounds_error.txt"))
+	{
+		file ef;
+		if (ef.open("update_temp/extract_sounds_error.txt", "r"))
+		{
+			f.write("  extract_sounds_error.txt: " + ef.read() + "\r\n");
+			ef.close();
+		}
+	}
+	if (file_exists("update_temp/extract_error.txt"))
+	{
+		file ef;
+		if (ef.open("update_temp/extract_error.txt", "r"))
+		{
+			f.write("  extract_error.txt: " + ef.read() + "\r\n");
+			ef.close();
+		}
+	}
+	f.close();
+}
+
 bool extract_update_archive(const string&in archive_path, const string&in destination, bool progress_beeps = false)
 {
 	if (archive_path == "" || destination == "") return false;
@@ -509,6 +535,7 @@ bool check_and_prompt_missing_sounds()
 	string extract_dir = UPDATE_TEMP_DIR + "/sound_bootstrap";
 	if (!extract_sound_archive(sound_file, extract_dir, true))
 	{
+		log_updater_error("bootstrap_sounds", "extract_sound_archive returned false for " + sound_file);
 		speak(tr("updater.sound_extract_failed", "The sound archive could not be extracted."));
 		if (file_exists(sound_file)) file_delete(sound_file);
 		cleanup_update_temp();
@@ -829,6 +856,7 @@ bool apply_sounds_update(update_item@ item)
 	string extract_dir = UPDATE_TEMP_DIR + "/extracted";
 	if (!extract_sound_archive(temp_zip, extract_dir, true))
 	{
+		log_updater_error("update_sounds", "extract_sound_archive returned false for " + temp_zip);
 		speak(tr("updater.sound_extract_failed", "The sound archive could not be extracted. Existing sounds were kept."));
 		cleanup_update_temp();
 		return false;
@@ -846,6 +874,7 @@ bool apply_sounds_update(update_item@ item)
 	if (extracted_dirs !is null) extracted_count += extracted_dirs.length();
 	if (source_dir == "" || extracted_count == 0 || !sound_directory_is_valid(source_dir))
 	{
+		log_updater_error("update_sounds", "Invalid extracted sound dir: source_dir='" + source_dir + "', count=" + extracted_count);
 		speak(tr("updater.sound_extract_failed", "O pacote de sons não pôde ser extraído. Os sons atuais foram mantidos."));
 		cleanup_update_temp();
 		return false;
