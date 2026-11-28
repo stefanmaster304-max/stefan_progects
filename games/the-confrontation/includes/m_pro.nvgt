@@ -77,6 +77,7 @@ bool music_added=false;
 int voltime=50;
 timer voltimer;
 sound music;
+mixer music_mixer;
 int volkeyup=KEY_PRIOR;
 int volkeydown=KEY_NEXT;
 int volkeycheck=KEY_V;
@@ -106,7 +107,17 @@ volkeyup=key1;
 volkeydown=key2;
 volkeycheck=key3;
 }
-void fade_music(int value1) { if (music.active and music.playing) { fade(music,-50,value1); } music.stop(); }
+void fade_music(int value1) {
+	if (music.active and music.playing) {
+		while (music_mixer.volume > -50.0 and music.playing) {
+			music_mixer.volume = music_mixer.volume - 2.0;
+			king_system_update();
+			wait(value1);
+		}
+	}
+	music.stop();
+	music_mixer.volume = menu_music_volume;
+}
 void stop_music() { music.stop(); }
 void play_music() { if(!music.playing) music.play_looped(); }
 void add_music(string musicpath)
@@ -121,7 +132,10 @@ return;
 if(!music.playing)
 {
 music.load(musicpath);
+music.set_mixer(music_mixer);
 music.set_hrtf(false);
+music_mixer.volume = menu_music_volume;
+king_system_update();
 music_added=true;
 }
 }
@@ -287,9 +301,12 @@ if (music_added)
 {
 	if (menu_music_volume > 0.0) menu_music_volume = 0.0;
 	if (menu_music_volume < -100.0) menu_music_volume = -100.0;
-	music.volume = menu_music_volume;
+	music.volume = 0.0;
+	music.set_mixer(music_mixer);
+	music_mixer.volume = menu_music_volume;
 	music.set_hrtf(false);
 	if (!music.playing) music.play_looped();
+	king_system_update();
 }
 running=true;
 if(enable_first_letter_navigation) get_characters();
@@ -460,18 +477,11 @@ running=false;
 return 0;
 }
 
-if(key_pressed(volkeycheck))
-{
-string vol_msg="music volume: "+int(menu_music_volume)+" dB";
-if(speech_output>0 and speech_output<5) screen_reader_speak_interrupt(speech_output, vol_msg);
-else if(!force_sapi) speak(vol_msg);
-else internal_tts.speak_interrupt(vol_msg);
-}
 if(key_down(volkeydown) and voltimer.elapsed>=voltime)
 {
 menu_music_volume=menu_music_volume-2;
 if (menu_music_volume < -100.0) menu_music_volume = -100.0;
-if (music.active) music.volume = menu_music_volume;
+if (music.active) { music_mixer.volume = menu_music_volume; king_system_update(); }
 writeprefs();
 voltimer.restart();
 }
@@ -479,7 +489,7 @@ if(key_down(volkeyup) and voltimer.elapsed>=voltime)
 {
 menu_music_volume=menu_music_volume+2;
 if (menu_music_volume > 0.0) menu_music_volume = 0.0;
-if (music.active) music.volume = menu_music_volume;
+if (music.active) { music_mixer.volume = menu_music_volume; king_system_update(); }
 writeprefs();
 voltimer.restart();
 }
