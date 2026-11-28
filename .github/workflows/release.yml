@@ -27,6 +27,9 @@ jobs:
           if [ -d games/the-confrontation/settings/docs ]; then
             cp -r games/the-confrontation/settings/docs dist/tcf/settings/
           fi
+          if [ -d games/the-confrontation/settings/languages ]; then
+            cp -r games/the-confrontation/settings/languages dist/tcf/settings/
+          fi
           for f in contents.dat maps.dat; do
             if [ -f "games/the-confrontation/settings/$f" ]; then
               cp "games/the-confrontation/settings/$f" dist/tcf/settings/
