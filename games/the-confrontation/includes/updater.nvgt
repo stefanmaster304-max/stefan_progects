@@ -1017,6 +1017,7 @@ int fetch_manifest(string&out body, string&out error_message)
 
 bool check_for_updates(bool interactive = true)
 {
+	if (!SCRIPT_COMPILED) return false;
 	load_updater_settings();
 
 	if (interactive) speak(tr("updater.checking"));
