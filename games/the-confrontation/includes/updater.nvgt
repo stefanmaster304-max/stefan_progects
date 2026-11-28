@@ -213,9 +213,10 @@ void stop_updater_music()
 
 void play_update_found_sound()
 {
-	string snd = "sounds/updater/updatFound.ogg";
+	string snd = "sounds/updater/update.ogg";
+	if (!file_exists(snd)) snd = "sounds/updater/updatFound.ogg";
 	if (!file_exists(snd)) snd = "sounds/updater/updatefound.ogg";
-	if (!file_exists(snd)) snd = get_sound_path("updater/updatFound.ogg;updater/updatefound.ogg;sounds/updater/updatFound.ogg");
+	if (!file_exists(snd)) snd = get_sound_path("updater/update.ogg;updater/updatFound.ogg;updater/updatefound.ogg;sounds/updater/update.ogg");
 	if (snd != "" && updater_audio.load(snd))
 	{
 		updater_audio.play();
@@ -315,9 +316,52 @@ bool extract_sound_archive(const string&in archive_path, const string&in destina
 {
 	if (archive_path == "" || destination == "") return false;
 	if (!directory_exists(UPDATE_TEMP_DIR) && !directory_create(UPDATE_TEMP_DIR)) return false;
-	string command = "$ErrorActionPreference='Stop'; try { Add-Type -AssemblyName System.IO.Compression.FileSystem; $archive=" + powershell_literal(archive_path) + "; $destination=" + powershell_literal(destination) + "; if(Test-Path -LiteralPath $destination){Remove-Item -LiteralPath $destination -Recurse -Force}; [System.IO.Directory]::CreateDirectory($destination)|Out-Null; $soundRoot=[System.IO.Path]::GetFullPath((Join-Path $destination 'sounds')); [System.IO.Directory]::CreateDirectory($soundRoot)|Out-Null; $rootPrefix=$soundRoot.TrimEnd([System.IO.Path]::DirectorySeparatorChar)+[System.IO.Path]::DirectorySeparatorChar; $zip=[System.IO.Compression.ZipFile]::OpenRead($archive); $count=0; try { foreach($entry in $zip.Entries){ if(!$entry.FullName.StartsWith('sounds/',[System.StringComparison]::OrdinalIgnoreCase) -or $entry.FullName.EndsWith('/')){continue}; $relative=$entry.FullName.Substring(7).Replace('/',[System.IO.Path]::DirectorySeparatorChar); if($relative -eq ''){continue}; $target=[System.IO.Path]::GetFullPath((Join-Path $soundRoot $relative)); if(!$target.StartsWith($rootPrefix,[System.StringComparison]::OrdinalIgnoreCase)){throw 'Unsafe sound archive path'}; [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($target))|Out-Null; $input=$entry.Open(); try{$output=[System.IO.File]::Open($target,[System.IO.FileMode]::Create,[System.IO.FileAccess]::Write,[System.IO.FileShare]::None); try{$input.CopyTo($output)}finally{$output.Dispose()}}finally{$input.Dispose()}; $count++ } } finally{$zip.Dispose()}; if($count -eq 0){throw 'Archive contains no sounds directory entries'}; exit 0 } catch { $_ | Out-String | Set-Content -LiteralPath 'update_temp/extract_sounds_error.txt'; exit 1 }";
-	updater_process@ child = start_hidden_powershell(command);
-	return wait_for_hidden_process(child, progress_beeps);
+	string err_file = UPDATE_TEMP_DIR + "/extract_sounds_error.txt";
+	if (file_exists(err_file)) file_delete(err_file);
+	string ps_file = UPDATE_TEMP_DIR + "/extract_sounds.ps1";
+	file f;
+	if (!f.open(ps_file, "w")) return false;
+	f.write("$ErrorActionPreference='Stop'\r\n");
+	f.write("try {\r\n");
+	f.write("  Add-Type -AssemblyName System.IO.Compression.FileSystem\r\n");
+	f.write("  $archive = " + powershell_literal(archive_path) + "\r\n");
+	f.write("  $destination = " + powershell_literal(destination) + "\r\n");
+	f.write("  if (!(Test-Path -LiteralPath $archive -PathType Leaf)) { throw \"Archive file not found: $archive\" }\r\n");
+	f.write("  if (Test-Path -LiteralPath $destination) { Remove-Item -LiteralPath $destination -Recurse -Force }\r\n");
+	f.write("  [System.IO.Directory]::CreateDirectory($destination) | Out-Null\r\n");
+	f.write("  $soundRoot = [System.IO.Path]::GetFullPath((Join-Path $destination 'sounds'))\r\n");
+	f.write("  [System.IO.Directory]::CreateDirectory($soundRoot) | Out-Null\r\n");
+	f.write("  $rootPrefix = $soundRoot.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar\r\n");
+	f.write("  $zip = [System.IO.Compression.ZipFile]::OpenRead($archive)\r\n");
+	f.write("  $count = 0\r\n");
+	f.write("  try {\r\n");
+	f.write("    foreach ($entry in $zip.Entries) {\r\n");
+	f.write("      if ($entry.FullName.EndsWith('/')) { continue }\r\n");
+	f.write("      $rel = $entry.FullName\r\n");
+	f.write("      if ($rel.StartsWith('sounds/', [System.StringComparison]::OrdinalIgnoreCase)) { $rel = $rel.Substring(7) }\r\n");
+	f.write("      $rel = $rel.Replace('/', [System.IO.Path]::DirectorySeparatorChar)\r\n");
+	f.write("      if ($rel -eq '') { continue }\r\n");
+	f.write("      $target = [System.IO.Path]::GetFullPath((Join-Path $soundRoot $rel))\r\n");
+	f.write("      if (!$target.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe sound archive path' }\r\n");
+	f.write("      [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($target)) | Out-Null\r\n");
+	f.write("      $in = $entry.Open()\r\n");
+	f.write("      try {\r\n");
+	f.write("        $out = [System.IO.File]::Open($target, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)\r\n");
+	f.write("        try { $in.CopyTo($out) } finally { $out.Dispose() }\r\n");
+	f.write("      } finally { $in.Dispose() }\r\n");
+	f.write("      $count++\r\n");
+	f.write("    }\r\n");
+	f.write("  } finally { $zip.Dispose() }\r\n");
+	f.write("  if ($count -eq 0) { throw 'Archive contains no files' }\r\n");
+	f.write("  exit 0\r\n");
+	f.write("} catch {\r\n");
+	f.write("  $_ | Out-String | Set-Content -LiteralPath " + powershell_literal(err_file) + "\r\n");
+	f.write("  exit 1\r\n");
+	f.write("}\r\n");
+	f.close();
+	bool ok = run("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " + powershell_literal(ps_file), true, true);
+	if (file_exists(err_file)) return false;
+	return ok;
 }
 
 void cleanup_update_temp()
