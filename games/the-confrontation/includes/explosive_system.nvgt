@@ -219,17 +219,17 @@ void detonate_remote_explosives(explosive_data@ det = null)
 	string det_sound = (det !is null && det.sound_detonator != "") ? det.sound_detonator : "";
 	bool detonated_one = false;
 
-	for (uint i = 0; i < active_explosives.length(); i++)
+	for (int i = int(active_explosives.length()) - 1; i >= 0; i--)
 	{
-		active_explosive@ exp = active_explosives[i];
+		active_explosive@ exp = active_explosives[uint(i)];
 		if (exp is null || exp.data is null) continue;
-		if ((exp.data.etype == "remote_c4" || exp.data.etype == "sticky_semtex") && exp.map_name == mapname && exp.owner_name == owner)
+		string et = string_to_lower_case(exp.data.etype.trim_whitespace());
+		if ((et == "remote_c4" || et == "sticky_semtex" || et == "c4") && string_to_lower_case(exp.map_name) == string_to_lower_case(mapname))
 		{
 			if (det_sound == "" && exp.data.sound_detonator != "") det_sound = exp.data.sound_detonator;
 			detonate_explosive(exp);
-			active_explosives.remove_at(i);
+			active_explosives.remove_at(uint(i));
 			detonated_one = true;
-			break;
 		}
 	}
 
