@@ -17,12 +17,32 @@ jobs:
         with:
           lfs: true
 
+      - name: Build release zip package
+        run: |
+          mkdir -p dist/tcf/lib dist/tcf/settings
+          cp games/the-confrontation/tcf.exe dist/tcf/
+          if [ -d games/the-confrontation/lib ]; then
+            cp -r games/the-confrontation/lib/* dist/tcf/lib/ 2>/dev/null || true
+          fi
+          if [ -d games/the-confrontation/settings/docs ]; then
+            cp -r games/the-confrontation/settings/docs dist/tcf/settings/
+          fi
+          for f in contents.dat maps.dat; do
+            if [ -f "games/the-confrontation/settings/$f" ]; then
+              cp "games/the-confrontation/settings/$f" dist/tcf/settings/
+            fi
+          done
+          find dist/tcf -type d -empty -delete
+          cd dist/tcf
+          zip -r "../../tcf_${{ github.ref_name }}.zip" .
+
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: "The Confrontation ${{ github.ref_name }}"
           files: |
+            tcf_${{ github.ref_name }}.zip
             games/the-confrontation/tcf.exe
             games/the-confrontation/settings/contents.dat
           fail_on_unmatched_files: false
