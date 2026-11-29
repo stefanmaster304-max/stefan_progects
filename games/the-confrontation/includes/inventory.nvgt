@@ -265,6 +265,11 @@ void use(string item)
 
 	if (it.is_health_orb)
 	{
+		if (health_orb_active)
+		{
+			speak(tr("inventory.only_one_health_orb", "Somente uma esfera de vida por vez."));
+			return;
+		}
 		if (health >= maxhealth)
 		{
 			speak(tr("inventory.health_already_full"));

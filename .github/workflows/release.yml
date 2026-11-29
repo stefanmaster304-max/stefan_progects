@@ -35,7 +35,7 @@ jobs:
               cp "games/the-confrontation/settings/$f" dist/tcf/settings/
             fi
           done
-          find dist/tcf -type d -empty -delete
+          find dist/tcf -depth -type d -empty -delete
           cd dist/tcf
           zip -r "../../tcf_${{ github.ref_name }}.zip" .
 
