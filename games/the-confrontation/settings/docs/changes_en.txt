@@ -1,5 +1,13 @@
 The Confront - Changelog (English)
 
+New in version 1.5 (2026-11-29 - 10:11 -03:00)
+
+Health Orb, Audio, Updater & Explosives:
+- Added full Health Orb (`is_health_orb`) support for medical items (`includes/item_data_saver.nvgt`, `includes/item_manager.nvgt`, `includes/inventory.nvgt`, `includes/world_runtime.nvgt`, and `includes/npc_system.nvgt`), with configurable duration (ms), heal interval (ms), HP amount per tick, and 4 configurable sounds (start, 3D loop, break on NPC attack, and end). If an NPC attacks the player while regenerating, the orb is immediately destroyed and healing stops.
+- Fixed remote explosive detection and NPC kill announcement (`includes/explosive_system.nvgt` and `includes/npc_system.nvgt`): C4 now detonates one device at a time for the active player character and announces `"You killed <translated NPC>..."` while properly incrementing `kills`.
+- Restored the updater (`includes/updater.nvgt`) on NVGT Development Edge (2026-10-19), fixing sound pack, `maps.dat`, and `contents.dat` downloads and extraction, skipping automatic checks when running from source (`!SCRIPT_COMPILED`), and playing `sounds/updater/update.ogg` when an update is found.
+- Updated classic King Audio (`includes/sound_pool.nvgt`, `includes/reverb_system.nvgt`, and `includes/m_pro.nvgt`), removed the `V` key volume announcement from the main menu, updated safe zone door sounds to `open9`/`close9`, and added a new travel point between `safe_zone` and `lions cave`.
+
 New in version 1.3 (2026-11-28 - 11:03 -03:00)
 
 Updated King Audio, NVGT API Compatibility & Doors:

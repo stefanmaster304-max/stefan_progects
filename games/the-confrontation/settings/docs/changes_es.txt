@@ -1,5 +1,13 @@
 The Confront - Registro de Cambios (Español)
 
+Nuevo en la versión 1.5 (29/11/2026 - 10:11 -03:00)
+
+Esfera de Vida (Health Orb), Audio, Actualizador y Explosivos:
+- Añadido el sistema completo de Esfera de Vida (`is_health_orb`) para objetos médicos (`includes/item_data_saver.nvgt`, `includes/item_manager.nvgt`, `includes/inventory.nvgt`, `includes/world_runtime.nvgt` y `includes/npc_system.nvgt`), con duración total (ms), intervalo de curación (ms), cantidad de HP por intervalo y 4 sonidos configurables (inicio, bucle 3D, ruptura al recibir ataque de NPC y fin). Si un NPC ataca al jugador durante la regeneración, la esfera se destruye y la curación se detiene al instante.
+- Corregida la detección y el anuncio de muerte de NPCs por explosivos colocados por el jugador (`includes/explosive_system.nvgt` y `includes/npc_system.nvgt`): el C4 ahora detona un dispositivo a la vez respetando al personaje activo y anuncia `"Tú mataste a <NPC traducido>..."` sumando correctamente en `kills`.
+- Restaurado el sistema de actualizaciones (`includes/updater.nvgt`) sobre NVGT Development Edge (19/10/2026), corrigiendo la descarga y extracción del paquete de sonidos, `maps.dat` y `contents.dat`, omitiendo comprobaciones automáticas al ejecutar desde el código fuente (`!SCRIPT_COMPILED`) y reproduciendo `sounds/updater/update.ogg` al detectar una actualización.
+- Actualizado King Audio clásico (`includes/sound_pool.nvgt`, `includes/reverb_system.nvgt` y `includes/m_pro.nvgt`), eliminado el anuncio de la tecla `V` en el menú principal, actualizados los sonidos de la puerta de la zona segura a `open9`/`close9` y añadido un nuevo punto de viaje entre `safe_zone` y `lions cave`.
+
 Nuevo en la versión 1.3 (28/11/2026 - 11:03 -03:00)
 
 King Audio Actualizado, Compatibilidad NVGT y Puertas:
