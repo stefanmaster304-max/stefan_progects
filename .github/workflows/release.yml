@@ -48,4 +48,5 @@ jobs:
             tcf_${{ github.ref_name }}.zip
             games/the-confrontation/tcf.exe
             games/the-confrontation/settings/contents.dat
+            games/the-confrontation/settings/maps.dat
           fail_on_unmatched_files: false

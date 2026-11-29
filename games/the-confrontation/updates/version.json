@@ -10,8 +10,8 @@
     "content":  {
                     "version":  "0.7",
                     "build":  4,
-                    "url":  "https://github.com/stefanmaster304-max/stefan_progects/releases/download/v1.3/contents.dat",
-                    "size":  132576
+                    "url":  "https://github.com/stefanmaster304-max/stefan_progects/releases/download/v1.4/contents.dat",
+                    "size":  135616
                 },
     "sounds":  {
                    "version":  "1.2",
@@ -23,7 +23,7 @@
     "maps":  {
                  "version":  "0.8",
                  "build":  7,
-                 "url":  "https://media.githubusercontent.com/media/stefanmaster304-max/stefan_progects/main/games/the-confrontation/settings/maps.dat",
-                 "size":  5392
+                 "url":  "https://github.com/stefanmaster304-max/stefan_progects/releases/download/v1.4/maps.dat",
+                 "size":  5376
              }
 }
