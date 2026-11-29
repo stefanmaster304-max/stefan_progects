@@ -14,11 +14,11 @@
                     "size":  135616
                 },
     "sounds":  {
-                   "version":  "1.2",
-                   "build":  2,
+                   "version":  "1.4",
+                   "build":  3,
                    "new_count":  3,
-                   "url":  "https://github.com/stefanmaster304-max/stefan_progects/releases/download/v1.2/the_confront_v1.2_sounds.zip",
-                   "size":  883170165
+                   "url":  "https://github.com/stefanmaster304-max/stefan_progects/releases/download/v1.4/the_confront_v1.4_sounds.zip",
+                   "size":  841840122
                },
     "maps":  {
                  "version":  "0.8",
