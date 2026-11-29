@@ -16,6 +16,7 @@ void update_game_world()
 	bodyfallloop();
 	npc_loop();
 	update_explosives();
+	update_health_orb();
 	broadcast_loop();
 	update_sources();
 	update_map_reverb();

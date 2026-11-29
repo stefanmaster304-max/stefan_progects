@@ -317,6 +317,14 @@ bool item_edit_form(string item_id, bool is_new, bool view_only, string chosen_c
 	int in_contains = -1;
 	int in_currency_type = -1;
 	int cb_restore_health = -1;
+	int cb_health_orb = -1;
+	int in_orb_dur = -1;
+	int in_orb_tick = -1;
+	int in_orb_heal = -1;
+	int btn_orb_start = -1;
+	int btn_orb_loop = -1;
+	int btn_orb_break = -1;
+	int btn_orb_end = -1;
 	int btn_pick_package_items = -1;
 
 	int btn_use = -1;
@@ -331,6 +339,14 @@ bool item_edit_form(string item_id, bool is_new, bool view_only, string chosen_c
 	{
 		cb_restore_health = form.create_checkbox("Restores health", it.restores_health, view_only);
 		in_heal = form.create_input_box("health restore amount", string(it.heal_amount), "", 0, false, false, view_only);
+		cb_health_orb = form.create_checkbox("Health Orb (restores health over time while standing on it)", it.is_health_orb, view_only);
+		in_orb_dur = form.create_input_box("orb duration (ms)", string(it.orb_duration_ms), "", 0, false, false, view_only);
+		in_orb_tick = form.create_input_box("orb heal interval (ms)", string(it.orb_tick_ms), "", 0, false, false, view_only);
+		in_orb_heal = form.create_input_box("orb heal amount per tick", string(it.orb_heal_amount), "", 0, false, false, view_only);
+		btn_orb_start = form.create_button("orb &start sound" + get_snd_count_label(it.orb_sound_start));
+		btn_orb_loop = form.create_button("orb &loop sound" + get_snd_count_label(it.orb_sound_loop));
+		btn_orb_break = form.create_button("orb &break sound (NPC attack)" + get_snd_count_label(it.orb_sound_break));
+		btn_orb_end = form.create_button("orb &end sound" + get_snd_count_label(it.orb_sound_end));
 		btn_use = form.create_button("&use sound" + get_snd_count_label(it.sound_use));
 		btn_open = form.create_button("&open sound" + get_snd_count_label(it.sound_open));
 		btn_close = form.create_button("&close sound" + get_snd_count_label(it.sound_close));
@@ -379,6 +395,9 @@ bool item_edit_form(string item_id, bool is_new, bool view_only, string chosen_c
 
 	form.set_disallowed_chars(in_mstack, "0123456789", true, "Numbers only.");
 	if (in_heal != -1) form.set_disallowed_chars(in_heal, "0123456789", true, "Numbers only.");
+	if (in_orb_dur != -1) form.set_disallowed_chars(in_orb_dur, "0123456789", true, "Numbers only.");
+	if (in_orb_tick != -1) form.set_disallowed_chars(in_orb_tick, "0123456789", true, "Numbers only.");
+	if (in_orb_heal != -1) form.set_disallowed_chars(in_orb_heal, "0123456789", true, "Numbers only.");
 	if (in_cap != -1) form.set_disallowed_chars(in_cap, "0123456789", true, "Numbers only.");
 
 	int b_give = -1;
@@ -407,6 +426,17 @@ bool item_edit_form(string item_id, bool is_new, bool view_only, string chosen_c
 		{
 			bool v_health = form.is_checked(cb_restore_health);
 			form.set_state(in_heal, v_health, v_health);
+		}
+		if (cb_health_orb != -1)
+		{
+			bool v_orb = form.is_checked(cb_health_orb);
+			if (in_orb_dur != -1) form.set_state(in_orb_dur, v_orb, v_orb);
+			if (in_orb_tick != -1) form.set_state(in_orb_tick, v_orb, v_orb);
+			if (in_orb_heal != -1) form.set_state(in_orb_heal, v_orb, v_orb);
+			if (btn_orb_start != -1) form.set_state(btn_orb_start, v_orb, v_orb);
+			if (btn_orb_loop != -1) form.set_state(btn_orb_loop, v_orb, v_orb);
+			if (btn_orb_break != -1) form.set_state(btn_orb_break, v_orb, v_orb);
+			if (btn_orb_end != -1) form.set_state(btn_orb_end, v_orb, v_orb);
 		}
 
 		if (key_pressed(KEY_ESCAPE) || (b_cancel != -1 && form.is_pressed(b_cancel)))
@@ -444,6 +474,26 @@ bool item_edit_form(string item_id, bool is_new, bool view_only, string chosen_c
 			{
 				it.sound_use = item_pick_sound_immediate(it.id, "sound_use", it.sound_use);
 				form.set_text(btn_use, "&use sound" + get_snd_count_label(it.sound_use));
+			}
+			if (btn_orb_start != -1 && form.is_pressed(btn_orb_start))
+			{
+				it.orb_sound_start = item_pick_sound_immediate(it.id, "orb_sound_start", it.orb_sound_start);
+				form.set_text(btn_orb_start, "orb &start sound" + get_snd_count_label(it.orb_sound_start));
+			}
+			if (btn_orb_loop != -1 && form.is_pressed(btn_orb_loop))
+			{
+				it.orb_sound_loop = item_pick_sound_immediate(it.id, "orb_sound_loop", it.orb_sound_loop);
+				form.set_text(btn_orb_loop, "orb &loop sound" + get_snd_count_label(it.orb_sound_loop));
+			}
+			if (btn_orb_break != -1 && form.is_pressed(btn_orb_break))
+			{
+				it.orb_sound_break = item_pick_sound_immediate(it.id, "orb_sound_break", it.orb_sound_break);
+				form.set_text(btn_orb_break, "orb &break sound (NPC attack)" + get_snd_count_label(it.orb_sound_break));
+			}
+			if (btn_orb_end != -1 && form.is_pressed(btn_orb_end))
+			{
+				it.orb_sound_end = item_pick_sound_immediate(it.id, "orb_sound_end", it.orb_sound_end);
+				form.set_text(btn_orb_end, "orb &end sound" + get_snd_count_label(it.orb_sound_end));
 			}
 			if (btn_pickup != -1 && form.is_pressed(btn_pickup))
 			{
@@ -510,6 +560,10 @@ bool item_edit_form(string item_id, bool is_new, bool view_only, string chosen_c
 						if (!it.restores_health) it.heal_amount = 0;
 					}
 					if (in_heal != -1 && it.restores_health) it.heal_amount = int(string_to_number(form.get_text(in_heal)));
+					if (cb_health_orb != -1) it.is_health_orb = form.is_checked(cb_health_orb);
+					if (in_orb_dur != -1) it.orb_duration_ms = int(string_to_number(form.get_text(in_orb_dur)));
+					if (in_orb_tick != -1) it.orb_tick_ms = int(string_to_number(form.get_text(in_orb_tick)));
+					if (in_orb_heal != -1) it.orb_heal_amount = int(string_to_number(form.get_text(in_orb_heal)));
 				}
 				else if (it.category == "ammo")
 				{

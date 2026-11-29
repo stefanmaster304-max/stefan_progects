@@ -263,6 +263,13 @@ void use(string item)
 		return;
 	}
 
+	if (it.is_health_orb)
+	{
+		activate_health_orb(it);
+		give(item, -1);
+		return;
+	}
+
 	bool heals = (it.restores_health || it.heal_amount > 0);
 	if (!heals)
 	{
@@ -286,6 +293,114 @@ void use(string item)
 	if (health > maxhealth) health = maxhealth;
 	give(item, -1);
 	/* Consumable health potion consumed: sound plays, speech removed */
+}
+
+bool health_orb_active = false;
+string health_orb_map = "";
+int health_orb_x = 0;
+int health_orb_y = 0;
+int health_orb_z = 0;
+int health_orb_duration_ms = 10000;
+int health_orb_tick_ms = 500;
+int health_orb_heal_amount = 5;
+string health_orb_sound_loop = "";
+string health_orb_sound_break = "";
+string health_orb_sound_end = "";
+int health_orb_loop_slot = -1;
+timer health_orb_duration_timer;
+timer health_orb_tick_timer;
+
+void stop_health_orb_loop()
+{
+	if (health_orb_loop_slot >= 0)
+	{
+		p.destroy_sound(health_orb_loop_slot);
+		health_orb_loop_slot = -1;
+	}
+}
+
+void activate_health_orb(item_data@ it)
+{
+	if (it is null) return;
+	stop_health_orb_loop();
+
+	health_orb_active = true;
+	health_orb_map = mapname;
+	health_orb_x = int(round(me.x, 0));
+	health_orb_y = int(round(me.y, 0));
+	health_orb_z = int(round(me.z, 0));
+	health_orb_duration_ms = (it.orb_duration_ms > 0) ? it.orb_duration_ms : 10000;
+	health_orb_tick_ms = (it.orb_tick_ms > 0) ? it.orb_tick_ms : 500;
+	health_orb_heal_amount = (it.orb_heal_amount > 0) ? it.orb_heal_amount : 5;
+	health_orb_sound_loop = it.orb_sound_loop;
+	health_orb_sound_break = it.orb_sound_break;
+	health_orb_sound_end = it.orb_sound_end;
+	health_orb_duration_timer.restart();
+	health_orb_tick_timer.restart();
+
+	string start_key = (it.orb_sound_start != "") ? it.orb_sound_start : it.sound_use;
+	if (start_key != "")
+	{
+		string spath = get_sound_path(start_key);
+		if (spath != "") p.play_3d(spath, me.x, me.y, me.z, float(health_orb_x), float(health_orb_y), float(health_orb_z), double(facing), false);
+	}
+	if (health_orb_sound_loop != "")
+	{
+		string lpath = get_sound_path(health_orb_sound_loop);
+		if (lpath != "")
+		{
+			health_orb_loop_slot = p.play_3d(lpath, me.x, me.y, me.z, float(health_orb_x), float(health_orb_y), float(health_orb_z), double(facing), true);
+		}
+	}
+}
+
+void update_health_orb()
+{
+	if (!health_orb_active) return;
+	if (!is_in_game || mapname != health_orb_map)
+	{
+		stop_health_orb_loop();
+		health_orb_active = false;
+		return;
+	}
+	if (health_orb_duration_timer.elapsed >= health_orb_duration_ms)
+	{
+		stop_health_orb_loop();
+		if (health_orb_sound_end != "")
+		{
+			string epath = get_sound_path(health_orb_sound_end);
+			if (epath != "") p.play_3d(epath, me.x, me.y, me.z, float(health_orb_x), float(health_orb_y), float(health_orb_z), double(facing), false);
+		}
+		health_orb_active = false;
+		return;
+	}
+	int px = int(round(me.x, 0));
+	int py = int(round(me.y, 0));
+	int pz = int(round(me.z, 0));
+	if (px == health_orb_x && py == health_orb_y && pz == health_orb_z)
+	{
+		if (health_orb_tick_timer.elapsed >= health_orb_tick_ms)
+		{
+			health_orb_tick_timer.restart();
+			if (health < maxhealth && health > 0)
+			{
+				health += health_orb_heal_amount;
+				if (health > maxhealth) health = maxhealth;
+			}
+		}
+	}
+}
+
+void interrupt_health_orb_by_npc_attack()
+{
+	if (!health_orb_active) return;
+	stop_health_orb_loop();
+	if (health_orb_sound_break != "" && is_in_game && mapname == health_orb_map)
+	{
+		string bpath = get_sound_path(health_orb_sound_break);
+		if (bpath != "") p.play_3d(bpath, me.x, me.y, me.z, float(health_orb_x), float(health_orb_y), float(health_orb_z), double(facing), false);
+	}
+	health_orb_active = false;
 }
 
 void play_invcat_change_sound()

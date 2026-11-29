@@ -32,6 +32,14 @@ class item_data
 
 	// Consumables restore health.
 	bool restores_health;
+	bool is_health_orb;
+	int orb_duration_ms;
+	int orb_tick_ms;
+	int orb_heal_amount;
+	string orb_sound_start;
+	string orb_sound_loop;
+	string orb_sound_break;
+	string orb_sound_end;
 
 	// Currency items: how much of the currency one pickup is worth.
 	int quantity;
@@ -60,6 +68,14 @@ class item_data
 		max_stack = 99;
 
 		restores_health = false;
+		is_health_orb = false;
+		orb_duration_ms = 10000;
+		orb_tick_ms = 500;
+		orb_heal_amount = 5;
+		orb_sound_start = "";
+		orb_sound_loop = "";
+		orb_sound_break = "";
+		orb_sound_end = "";
 		quantity = 0;
 
 		sound_use = "";
@@ -140,6 +156,14 @@ void parse_item_config(item_data@ it, const string&in content)
 		else if (key == "subtype") it.subtype = val;
 		else if (key == "heal_amount") it.heal_amount = int(string_to_number(val));
 		else if (key == "restores_health") it.restores_health = (string_to_number(val) > 0 || val == "true");
+		else if (key == "is_health_orb") it.is_health_orb = (string_to_number(val) > 0 || val == "true");
+		else if (key == "orb_duration_ms") it.orb_duration_ms = int(string_to_number(val));
+		else if (key == "orb_tick_ms") it.orb_tick_ms = int(string_to_number(val));
+		else if (key == "orb_heal_amount") it.orb_heal_amount = int(string_to_number(val));
+		else if (key == "orb_sound_start") it.orb_sound_start = val;
+		else if (key == "orb_sound_loop") it.orb_sound_loop = val;
+		else if (key == "orb_sound_break") it.orb_sound_break = val;
+		else if (key == "orb_sound_end") it.orb_sound_end = val;
 		else if (key == "quantity") it.quantity = int(string_to_number(val));
 		else if (key == "capacity")
 		{
@@ -189,6 +213,17 @@ string serialize_item_config(item_data@ it)
 	{
 		s_out += "restores_health=" + (it.restores_health ? 1 : 0) + "\n";
 		s_out += "heal_amount=" + (it.restores_health ? it.heal_amount : 0) + "\n";
+		if (it.is_health_orb)
+		{
+			s_out += "is_health_orb=1\n";
+			s_out += "orb_duration_ms=" + it.orb_duration_ms + "\n";
+			s_out += "orb_tick_ms=" + it.orb_tick_ms + "\n";
+			s_out += "orb_heal_amount=" + it.orb_heal_amount + "\n";
+			if (it.orb_sound_start != "") s_out += "orb_sound_start=" + it.orb_sound_start + "\n";
+			if (it.orb_sound_loop != "") s_out += "orb_sound_loop=" + it.orb_sound_loop + "\n";
+			if (it.orb_sound_break != "") s_out += "orb_sound_break=" + it.orb_sound_break + "\n";
+			if (it.orb_sound_end != "") s_out += "orb_sound_end=" + it.orb_sound_end + "\n";
+		}
 		if (it.sound_use != "") s_out += "sound_use=" + it.sound_use + "\n";
 		if (it.sound_loot != "") s_out += "sound_loot=" + it.sound_loot + "\n";
 		if (it.sound_pickup != "") s_out += "sound_pickup=" + it.sound_pickup + "\n";
@@ -249,6 +284,14 @@ string serialize_all_items_bundle()
 	int heal_b = (it.category == "consumables" && !it.restores_health) ? 0 : it.heal_amount;
 	s += "heal_amount=" + heal_b + "\n";
 	s += "restores_health=" + (it.restores_health ? "1" : "0") + "\n";
+	s += "is_health_orb=" + (it.is_health_orb ? "1" : "0") + "\n";
+	s += "orb_duration_ms=" + it.orb_duration_ms + "\n";
+	s += "orb_tick_ms=" + it.orb_tick_ms + "\n";
+	s += "orb_heal_amount=" + it.orb_heal_amount + "\n";
+	s += "orb_sound_start=" + it.orb_sound_start + "\n";
+	s += "orb_sound_loop=" + it.orb_sound_loop + "\n";
+	s += "orb_sound_break=" + it.orb_sound_break + "\n";
+	s += "orb_sound_end=" + it.orb_sound_end + "\n";
 		s += "quantity=" + it.quantity + "\n";
 		s += "ammo_type=" + it.ammo_type + "\n";
 		s += "contains_items=" + it.contains_items + "\n";
@@ -306,6 +349,14 @@ void parse_items_bundle(const string&in content)
 		else if (key == "description") current.description = val;
 		else if (key == "max_stack") current.max_stack = int(string_to_number(val));
 		else if (key == "restores_health") current.restores_health = (string_to_number(val) > 0 || val == "true");
+		else if (key == "is_health_orb") current.is_health_orb = (string_to_number(val) > 0 || val == "true");
+		else if (key == "orb_duration_ms") current.orb_duration_ms = int(string_to_number(val));
+		else if (key == "orb_tick_ms") current.orb_tick_ms = int(string_to_number(val));
+		else if (key == "orb_heal_amount") current.orb_heal_amount = int(string_to_number(val));
+		else if (key == "orb_sound_start") current.orb_sound_start = val;
+		else if (key == "orb_sound_loop") current.orb_sound_loop = val;
+		else if (key == "orb_sound_break") current.orb_sound_break = val;
+		else if (key == "orb_sound_end") current.orb_sound_end = val;
 		else if (key == "quantity") current.quantity = int(string_to_number(val));
 		else if (key == "sound_use") current.sound_use = val;
 		else if (key == "sound_pickup") current.sound_pickup = val;

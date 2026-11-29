@@ -1054,12 +1054,14 @@ void npc_die(npc_instance@ npc, const string&in killer, const string&in weapon_n
 
 		npc_drop_death_items(npc);
 
-		string[] k_args = { killer, get_npc_display_name(npc.data), "" + npc.x, "" + npc.y, "" + npc.z, weapon_name };
+		bool killed_by_player = (killer == "Player" || (current_player_character != "" && killer == current_player_character));
+		string killer_label = killed_by_player ? tr("game.you", "Você") : killer;
+		string[] k_args = { killer_label, get_npc_display_name(npc.data), "" + npc.x, "" + npc.y, "" + npc.z, weapon_name };
 		string line = tr("game.npc_killed", k_args);
 		npc_write_kill_line(line);
 		speak(line);
 	}
-	if (killer == "Player")
+	if (killer == "Player" || (current_player_character != "" && killer == current_player_character))
 	{
 		kills += 1;
 		// Only the player earns experience: an NPC killed by another NPC pays
@@ -1207,6 +1209,7 @@ void npc_attack_player(npc_instance@ npc)
 		if (hit_snd != "") p.play_stationary(hit_snd, false);
 	}
 	int through = shield_process_damage(dmg, "melee");
+	interrupt_health_orb_by_npc_attack();
 	if (through > 0) health_damage_player(through, npc.data.name, "attack");
 }
 
