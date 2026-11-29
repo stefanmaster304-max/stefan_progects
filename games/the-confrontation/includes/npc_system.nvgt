@@ -206,6 +206,9 @@ class npc_instance
 	bool dead;
 	bool aware;
 	bool furious;
+	int death_phase;
+	int death_sound_slot;
+	int fall_sound_slot;
 
 	int patrol_x, patrol_y;
 
@@ -353,15 +356,16 @@ void npc_follow_sounds(npc_instance@ npc)
 
 // Plays one of the NPC's sounds at its current tile and hands the slot to the
 // follow list, so the clip keeps moving with the NPC until it ends.
-void npc_play_positional(npc_instance@ npc, const string&in snd)
+int npc_play_positional(npc_instance@ npc, const string&in snd)
 {
-	if (npc is null || snd == "") return;
-	if (get_3d_distance(me.x, me.y, me.z, double(npc.x), double(npc.y), double(npc.z)) > NPC_LOCAL_SOUND_DISTANCE) return;
+	if (npc is null || snd == "") return -1;
+	if (get_3d_distance(me.x, me.y, me.z, double(npc.x), double(npc.y), double(npc.z)) > NPC_LOCAL_SOUND_DISTANCE) return -1;
 	string path = get_sound_path(snd);
-	if (path == "") return;
+	if (path == "") return -1;
 	npc_init_pool();
 	int slot = npcp.play_3d(path, me.x, me.y, me.z, npc.x, npc.y, npc.z, double(facing), false);
 	npc_tag_sound(npc, slot);
+	return slot;
 }
 
 // Picks one clip out of a semicolon separated list. An empty list returns an
@@ -1040,19 +1044,9 @@ void npc_die(npc_instance@ npc, const string&in killer, const string&in weapon_n
 	npc_release_voice(npc);
 	if (npc.data !is null)
 	{
-		npc_play_positional(npc, npc.data.sound_death);
-
-		// The body hits the floor of the platform the NPC was standing on: its
-		// fall sound, or the harder landing of platforms that only define that.
-		string tile = get_tile_at(npc.x, npc.y, npc.z);
-		if (tile != "" && tile != "empty")
-		{
-			string fall = get_platform_sound(tile, "fall");
-			if (fall == "") fall = get_platform_sound(tile, "hardland");
-			if (fall != "") npc_play_positional(npc, fall);
-		}
-
-		npc_drop_death_items(npc);
+		npc.death_sound_slot = npc_play_positional(npc, npc.data.sound_death);
+		npc.fall_sound_slot = -1;
+		npc.death_phase = 1;
 
 		bool killed_by_player = (killer == "Player" || (current_player_character != "" && killer == current_player_character));
 		string killer_label = killed_by_player ? tr("game.you", "Você") : killer;
@@ -1060,6 +1054,12 @@ void npc_die(npc_instance@ npc, const string&in killer, const string&in weapon_n
 		string line = tr("game.npc_killed", k_args);
 		npc_write_kill_line(line);
 		speak(line);
+	}
+	else
+	{
+		npc.death_sound_slot = -1;
+		npc.fall_sound_slot = -1;
+		npc.death_phase = 3;
 	}
 	if (killer == "Player" || (current_player_character != "" && killer == current_player_character))
 	{
@@ -1623,7 +1623,32 @@ void npc_loop()
 		}
 		if (npc.dead)
 		{
-			if (npc.death_timer.elapsed >= NPC_DEATH_LINGER_MS)
+			if (npc.death_phase == 1)
+			{
+				if (npc.death_sound_slot < 0 || !npcp.sound_is_playing(npc.death_sound_slot))
+				{
+					npc.death_sound_slot = -1;
+					string tile = get_tile_at(npc.x, npc.y, npc.z);
+					if (tile != "" && tile != "empty")
+					{
+						string fall = get_platform_sound(tile, "fall");
+						if (fall == "") fall = get_platform_sound(tile, "hardland");
+						if (fall != "") npc.fall_sound_slot = npc_play_positional(npc, fall);
+					}
+					npc.death_phase = 2;
+				}
+			}
+			else if (npc.death_phase == 2)
+			{
+				if (npc.fall_sound_slot < 0 || !npcp.sound_is_playing(npc.fall_sound_slot))
+				{
+					npc.fall_sound_slot = -1;
+					if (npc.data !is null) npc_drop_death_items(npc);
+					npc.death_phase = 3;
+					npc.death_timer.restart();
+				}
+			}
+			else if (npc.death_timer.elapsed >= NPC_DEATH_LINGER_MS)
 			{
 				npc_release_voice(npc);
 				npc_instances.remove_at(uint(i));

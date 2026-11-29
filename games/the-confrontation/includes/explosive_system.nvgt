@@ -532,9 +532,9 @@ void update_explosives()
 				active_explosives.remove_at(uint(i));
 				continue;
 			}
-			bool apply_poison = (exp.poison_timer.elapsed >= 1000);
+			bool apply_poison = (exp.poison_timer.elapsed >= 2000);
 			if (apply_poison) exp.poison_timer.restart();
-			int poison_dmg = (exp.data.damage > 0) ? exp.data.damage : 150;
+			int poison_dmg = (exp.data.etype == "smoke_bomb") ? 850 : 500;
 			for (int n = int(npc_instances.length()) - 1; n >= 0; n--)
 			{
 				npc_instance@ npc = npc_instances[uint(n)];
