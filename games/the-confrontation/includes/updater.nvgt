@@ -279,18 +279,22 @@ bool extract_update_archive(const string&in archive_path, const string&in destin
 {
 	if (archive_path == "" || destination == "") return false;
 	if (!directory_exists(UPDATE_TEMP_DIR) && !directory_create(UPDATE_TEMP_DIR)) return false;
-	string command = "$ErrorActionPreference='Stop'; try { Add-Type -AssemblyName System.IO.Compression.FileSystem; $archive=" + powershell_literal(archive_path) + "; $destination=" + powershell_literal(destination) + "; if(!(Test-Path -LiteralPath $archive -PathType Leaf)){throw 'Archive file not found'}; if(Test-Path -LiteralPath $destination){Remove-Item -LiteralPath $destination -Recurse -Force}; [System.IO.Directory]::CreateDirectory($destination) | Out-Null; [System.IO.Compression.ZipFile]::ExtractToDirectory($archive,$destination); exit 0 } catch { $_ | Out-String | Set-Content -LiteralPath 'update_temp/extract_error.txt'; exit 1 }";
-	updater_process@ child = start_hidden_powershell(command);
-	return wait_for_hidden_process(child, progress_beeps);
+	if (directory_exists(destination)) directory_delete(destination, true);
+	if (!directory_create(destination)) return false;
+	string tar_exe = "C:\\Windows\\System32\\tar.exe";
+	if (!file_exists(tar_exe)) tar_exe = "tar.exe";
+	return run(tar_exe, "-xf \"" + archive_path + "\" -C \"" + destination + "\"", true, true);
 }
 
 bool extract_sound_archive(const string&in archive_path, const string&in destination, bool progress_beeps = false)
 {
 	if (archive_path == "" || destination == "") return false;
 	if (!directory_exists(UPDATE_TEMP_DIR) && !directory_create(UPDATE_TEMP_DIR)) return false;
-	string command = "$ErrorActionPreference='Stop'; try { Add-Type -AssemblyName System.IO.Compression.FileSystem; $archive=" + powershell_literal(archive_path) + "; $destination=" + powershell_literal(destination) + "; if(Test-Path -LiteralPath $destination){Remove-Item -LiteralPath $destination -Recurse -Force}; [System.IO.Directory]::CreateDirectory($destination)|Out-Null; $soundRoot=[System.IO.Path]::GetFullPath((Join-Path $destination 'sounds')); [System.IO.Directory]::CreateDirectory($soundRoot)|Out-Null; $rootPrefix=$soundRoot.TrimEnd([System.IO.Path]::DirectorySeparatorChar)+[System.IO.Path]::DirectorySeparatorChar; $zip=[System.IO.Compression.ZipFile]::OpenRead($archive); $count=0; try { foreach($entry in $zip.Entries){ if(!$entry.FullName.StartsWith('sounds/',[System.StringComparison]::OrdinalIgnoreCase) -or $entry.FullName.EndsWith('/')){continue}; $relative=$entry.FullName.Substring(7).Replace('/',[System.IO.Path]::DirectorySeparatorChar); if($relative -eq ''){continue}; $target=[System.IO.Path]::GetFullPath((Join-Path $soundRoot $relative)); if(!$target.StartsWith($rootPrefix,[System.StringComparison]::OrdinalIgnoreCase)){throw 'Unsafe sound archive path'}; [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($target))|Out-Null; $input=$entry.Open(); try{$output=[System.IO.File]::Open($target,[System.IO.FileMode]::Create,[System.IO.FileAccess]::Write,[System.IO.FileShare]::None); try{$input.CopyTo($output)}finally{$output.Dispose()}}finally{$input.Dispose()}; $count++ } } finally{$zip.Dispose()}; if($count -eq 0){throw 'Archive contains no sounds directory entries'}; exit 0 } catch { $_ | Out-String | Set-Content -LiteralPath 'update_temp/extract_sounds_error.txt'; exit 1 }";
-	updater_process@ child = start_hidden_powershell(command);
-	return wait_for_hidden_process(child, progress_beeps);
+	if (directory_exists(destination)) directory_delete(destination, true);
+	if (!directory_create(destination)) return false;
+	string tar_exe = "C:\\Windows\\System32\\tar.exe";
+	if (!file_exists(tar_exe)) tar_exe = "tar.exe";
+	return run(tar_exe, "-xf \"" + archive_path + "\" -C \"" + destination + "\"", true, true);
 }
 
 void cleanup_update_temp()
