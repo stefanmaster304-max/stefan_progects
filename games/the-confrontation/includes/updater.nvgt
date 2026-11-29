@@ -359,8 +359,11 @@ bool extract_sound_archive(const string&in archive_path, const string&in destina
 	f.write("  exit 1\r\n");
 	f.write("}\r\n");
 	f.close();
-	bool ok = run("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " + powershell_literal(ps_file), true, true);
+	string ps_exe = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe";
+	if (!file_exists(ps_exe)) ps_exe = "powershell.exe";
+	bool ok = run(ps_exe, "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " + powershell_literal(ps_file), true, true);
 	if (file_exists(err_file)) return false;
+	if (!ok) log_updater_error("extract_sound_archive", "run() failed for " + ps_exe);
 	return ok;
 }
 
