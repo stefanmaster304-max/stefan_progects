@@ -224,7 +224,7 @@ void detonate_remote_explosives(explosive_data@ det = null)
 		active_explosive@ exp = active_explosives[i];
 		if (exp is null || exp.data is null) continue;
 		string et = string_to_lower_case(exp.data.etype.trim_whitespace());
-		if ((et == "remote_c4" || et == "sticky_semtex" || et == "c4") && exp.map_name == mapname && exp.owner_name == owner)
+		if ((et == "remote_c4" || et == "sticky_semtex" || et == "c4") && exp.map_name == mapname && (exp.owner_name == owner || exp.owner_name == "Player"))
 		{
 			if (det_sound == "" && exp.data.sound_detonator != "") det_sound = exp.data.sound_detonator;
 			detonate_explosive(exp);
@@ -253,7 +253,7 @@ void plant_or_throw_explosive(explosive_data@ ex, int custom_fuse_ms = -1)
 	active_explosive@ exp = active_explosive();
 	@exp.data = @ex;
 	exp.map_name = mapname;
-	exp.owner_name = "Player";
+	exp.owner_name = (current_player_character != "" ? current_player_character : "Player");
 	exp.x = round(me.x, 0);
 	exp.y = round(me.y, 0);
 	exp.z = round(me.z, 0);
@@ -279,7 +279,7 @@ void launch_guided_missile(explosive_data@ ex, int tx, int ty, int tz, npc_insta
 	active_explosive@ exp = active_explosive();
 	@exp.data = @ex;
 	exp.map_name = mapname;
-	exp.owner_name = "Player";
+	exp.owner_name = (current_player_character != "" ? current_player_character : "Player");
 	exp.x = round(me.x, 0);
 	exp.y = round(me.y, 0);
 	exp.z = round(me.z, 0);

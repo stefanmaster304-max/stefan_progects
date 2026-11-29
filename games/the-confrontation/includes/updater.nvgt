@@ -275,26 +275,49 @@ bool wait_for_hidden_process(updater_process@ child, bool unused_flag = false)
 	return run("powershell.exe", child.ps_args, true, true);
 }
 
-bool extract_update_archive(const string&in archive_path, const string&in destination, bool progress_beeps = false)
+bool run_hidden_tar_extract(const string&in archive_path, const string&in destination)
 {
-	if (archive_path == "" || destination == "") return false;
 	if (!directory_exists(UPDATE_TEMP_DIR) && !directory_create(UPDATE_TEMP_DIR)) return false;
 	if (directory_exists(destination)) directory_delete(destination, true);
 	if (!directory_create(destination)) return false;
 	string tar_exe = "C:\\Windows\\System32\\tar.exe";
 	if (!file_exists(tar_exe)) tar_exe = "tar.exe";
-	return run(tar_exe, "-xf \"" + archive_path + "\" -C \"" + destination + "\"", true, true);
+	string vbs_path = UPDATE_TEMP_DIR + "/run_tar.vbs";
+	string exit_flag = UPDATE_TEMP_DIR + "/tar_exit.txt";
+	if (file_exists(exit_flag)) file_delete(exit_flag);
+	string cmd = "\"\"" + tar_exe + "\"\" -xf \"\"" + archive_path + "\"\" -C \"\"" + destination + "\"\"";
+	file f;
+	if (!f.open(vbs_path, "w")) return false;
+	f.write("Dim sh, rc\r\n");
+	f.write("Set sh = CreateObject(\"WScript.Shell\")\r\n");
+	f.write("rc = sh.Run(" + "\"" + cmd + "\", 0, True)\r\n");
+	f.write("Dim fso, tf\r\n");
+	f.write("Set fso = CreateObject(\"Scripting.FileSystemObject\")\r\n");
+	f.write("Set tf = fso.CreateTextFile(\"" + exit_flag + "\", True)\r\n");
+	f.write("tf.WriteLine rc\r\n");
+	f.write("tf.Close\r\n");
+	f.close();
+	string wscript_exe = "C:\\Windows\\System32\\wscript.exe";
+	if (!file_exists(wscript_exe)) wscript_exe = "wscript.exe";
+	if (!run(wscript_exe, "\"" + vbs_path + "\"", true, true)) return false;
+	if (!file_exists(exit_flag)) return false;
+	file rf;
+	if (!rf.open(exit_flag, "r")) return false;
+	string rc_str = rf.read().trim_whitespace();
+	rf.close();
+	return rc_str == "0";
+}
+
+bool extract_update_archive(const string&in archive_path, const string&in destination, bool progress_beeps = false)
+{
+	if (archive_path == "" || destination == "") return false;
+	return run_hidden_tar_extract(archive_path, destination);
 }
 
 bool extract_sound_archive(const string&in archive_path, const string&in destination, bool progress_beeps = false)
 {
 	if (archive_path == "" || destination == "") return false;
-	if (!directory_exists(UPDATE_TEMP_DIR) && !directory_create(UPDATE_TEMP_DIR)) return false;
-	if (directory_exists(destination)) directory_delete(destination, true);
-	if (!directory_create(destination)) return false;
-	string tar_exe = "C:\\Windows\\System32\\tar.exe";
-	if (!file_exists(tar_exe)) tar_exe = "tar.exe";
-	return run(tar_exe, "-xf \"" + archive_path + "\" -C \"" + destination + "\"", true, true);
+	return run_hidden_tar_extract(archive_path, destination);
 }
 
 void cleanup_update_temp()
