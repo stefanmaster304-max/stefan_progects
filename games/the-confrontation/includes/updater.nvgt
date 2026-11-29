@@ -213,10 +213,9 @@ void stop_updater_music()
 
 void play_update_found_sound()
 {
-	string snd = "sounds/updater/update.ogg";
-	if (!file_exists(snd)) snd = "sounds/updater/updatFound.ogg";
+	string snd = "sounds/updater/updatFound.ogg";
 	if (!file_exists(snd)) snd = "sounds/updater/updatefound.ogg";
-	if (!file_exists(snd)) snd = get_sound_path("updater/update.ogg;updater/updatFound.ogg;updater/updatefound.ogg;sounds/updater/update.ogg");
+	if (!file_exists(snd)) snd = get_sound_path("updater/updatFound.ogg;updater/updatefound.ogg;sounds/updater/updatFound.ogg");
 	if (snd != "" && updater_audio.load(snd))
 	{
 		updater_audio.play();
@@ -250,57 +249,30 @@ string powershell_literal(const string&in value)
 
 class updater_process
 {
-	bool valid = false;
 	string ps_args;
+	bool valid = false;
 }
 
 updater_process@ start_hidden_powershell(const string&in command, const string&in script_path = "")
 {
-	updater_process@ proc = updater_process();
-	string base = "-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass ";
+	updater_process p;
+	p.ps_args = "-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass ";
 	if (script_path != "")
 	{
-		proc.ps_args = base + "-File \"" + script_path + "\"";
+		p.ps_args += "-File " + powershell_literal(script_path);
 	}
 	else
 	{
-		string escaped = string_replace(command, "\"", "\\\"", true);
-		proc.ps_args = base + "-Command \"" + escaped + "\"";
+		p.ps_args += "-Command " + powershell_literal(command);
 	}
-	proc.valid = true;
-	return proc;
+	p.valid = true;
+	return @p;
 }
 
 bool wait_for_hidden_process(updater_process@ child, bool unused_flag = false)
 {
 	if (child is null || !child.valid) return false;
 	return run("powershell.exe", child.ps_args, true, true);
-}
-
-void log_updater_error(const string&in context, const string&in detail = "")
-{
-	file f;
-	if (!f.open("updater_error.log", "a")) return;
-	f.write("[" + context + "] " + detail + "\r\n");
-	if (file_exists("update_temp/extract_sounds_error.txt"))
-	{
-		file ef;
-		if (ef.open("update_temp/extract_sounds_error.txt", "r"))
-		{
-			f.write("  extract_sounds_error.txt: " + ef.read() + "\r\n");
-			ef.close();
-		}
-	}
-	if (file_exists("update_temp/extract_error.txt"))
-	{
-		file ef;
-		if (ef.open("update_temp/extract_error.txt", "r"))
-		{
-			f.write("  extract_error.txt: " + ef.read() + "\r\n");
-			ef.close();
-		}
-	}
-	f.close();
 }
 
 bool extract_update_archive(const string&in archive_path, const string&in destination, bool progress_beeps = false)
@@ -316,55 +288,9 @@ bool extract_sound_archive(const string&in archive_path, const string&in destina
 {
 	if (archive_path == "" || destination == "") return false;
 	if (!directory_exists(UPDATE_TEMP_DIR) && !directory_create(UPDATE_TEMP_DIR)) return false;
-	string err_file = UPDATE_TEMP_DIR + "/extract_sounds_error.txt";
-	if (file_exists(err_file)) file_delete(err_file);
-	string ps_file = UPDATE_TEMP_DIR + "/extract_sounds.ps1";
-	file f;
-	if (!f.open(ps_file, "w")) return false;
-	f.write("$ErrorActionPreference='Stop'\r\n");
-	f.write("try {\r\n");
-	f.write("  Add-Type -AssemblyName System.IO.Compression.FileSystem\r\n");
-	f.write("  $archive = " + powershell_literal(archive_path) + "\r\n");
-	f.write("  $destination = " + powershell_literal(destination) + "\r\n");
-	f.write("  if (!(Test-Path -LiteralPath $archive -PathType Leaf)) { throw \"Archive file not found: $archive\" }\r\n");
-	f.write("  if (Test-Path -LiteralPath $destination) { Remove-Item -LiteralPath $destination -Recurse -Force }\r\n");
-	f.write("  [System.IO.Directory]::CreateDirectory($destination) | Out-Null\r\n");
-	f.write("  $soundRoot = [System.IO.Path]::GetFullPath((Join-Path $destination 'sounds'))\r\n");
-	f.write("  [System.IO.Directory]::CreateDirectory($soundRoot) | Out-Null\r\n");
-	f.write("  $rootPrefix = $soundRoot.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar\r\n");
-	f.write("  $zip = [System.IO.Compression.ZipFile]::OpenRead($archive)\r\n");
-	f.write("  $count = 0\r\n");
-	f.write("  try {\r\n");
-	f.write("    foreach ($entry in $zip.Entries) {\r\n");
-	f.write("      if ($entry.FullName.EndsWith('/')) { continue }\r\n");
-	f.write("      $rel = $entry.FullName\r\n");
-	f.write("      if ($rel.StartsWith('sounds/', [System.StringComparison]::OrdinalIgnoreCase)) { $rel = $rel.Substring(7) }\r\n");
-	f.write("      $rel = $rel.Replace('/', [System.IO.Path]::DirectorySeparatorChar)\r\n");
-	f.write("      if ($rel -eq '') { continue }\r\n");
-	f.write("      $target = [System.IO.Path]::GetFullPath((Join-Path $soundRoot $rel))\r\n");
-	f.write("      if (!$target.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe sound archive path' }\r\n");
-	f.write("      [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($target)) | Out-Null\r\n");
-	f.write("      $in = $entry.Open()\r\n");
-	f.write("      try {\r\n");
-	f.write("        $out = [System.IO.File]::Open($target, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)\r\n");
-	f.write("        try { $in.CopyTo($out) } finally { $out.Dispose() }\r\n");
-	f.write("      } finally { $in.Dispose() }\r\n");
-	f.write("      $count++\r\n");
-	f.write("    }\r\n");
-	f.write("  } finally { $zip.Dispose() }\r\n");
-	f.write("  if ($count -eq 0) { throw 'Archive contains no files' }\r\n");
-	f.write("  exit 0\r\n");
-	f.write("} catch {\r\n");
-	f.write("  $_ | Out-String | Set-Content -LiteralPath " + powershell_literal(err_file) + "\r\n");
-	f.write("  exit 1\r\n");
-	f.write("}\r\n");
-	f.close();
-	string ps_exe = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe";
-	if (!file_exists(ps_exe)) ps_exe = "powershell.exe";
-	bool ok = run(ps_exe, "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " + powershell_literal(ps_file), true, true);
-	if (file_exists(err_file)) return false;
-	if (!ok) log_updater_error("extract_sound_archive", "run() failed for " + ps_exe);
-	return ok;
+	string command = "$ErrorActionPreference='Stop'; try { Add-Type -AssemblyName System.IO.Compression.FileSystem; $archive=" + powershell_literal(archive_path) + "; $destination=" + powershell_literal(destination) + "; if(Test-Path -LiteralPath $destination){Remove-Item -LiteralPath $destination -Recurse -Force}; [System.IO.Directory]::CreateDirectory($destination)|Out-Null; $soundRoot=[System.IO.Path]::GetFullPath((Join-Path $destination 'sounds')); [System.IO.Directory]::CreateDirectory($soundRoot)|Out-Null; $rootPrefix=$soundRoot.TrimEnd([System.IO.Path]::DirectorySeparatorChar)+[System.IO.Path]::DirectorySeparatorChar; $zip=[System.IO.Compression.ZipFile]::OpenRead($archive); $count=0; try { foreach($entry in $zip.Entries){ if(!$entry.FullName.StartsWith('sounds/',[System.StringComparison]::OrdinalIgnoreCase) -or $entry.FullName.EndsWith('/')){continue}; $relative=$entry.FullName.Substring(7).Replace('/',[System.IO.Path]::DirectorySeparatorChar); if($relative -eq ''){continue}; $target=[System.IO.Path]::GetFullPath((Join-Path $soundRoot $relative)); if(!$target.StartsWith($rootPrefix,[System.StringComparison]::OrdinalIgnoreCase)){throw 'Unsafe sound archive path'}; [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($target))|Out-Null; $input=$entry.Open(); try{$output=[System.IO.File]::Open($target,[System.IO.FileMode]::Create,[System.IO.FileAccess]::Write,[System.IO.FileShare]::None); try{$input.CopyTo($output)}finally{$output.Dispose()}}finally{$input.Dispose()}; $count++ } } finally{$zip.Dispose()}; if($count -eq 0){throw 'Archive contains no sounds directory entries'}; exit 0 } catch { $_ | Out-String | Set-Content -LiteralPath 'update_temp/extract_sounds_error.txt'; exit 1 }";
+	updater_process@ child = start_hidden_powershell(command);
+	return wait_for_hidden_process(child, progress_beeps);
 }
 
 void cleanup_update_temp()
@@ -516,7 +442,7 @@ bool check_and_prompt_missing_sounds()
 {
 	if (are_game_sounds_installed()) return true;
 
-	string prompt = tr("updater.sounds_not_found_prompt", "Os sons do jogo não foram encontrados. Deseja fazer o download dos sons do jogo? Pressione Y ou Enter para Sim, ou Escape para continuar sem sons.");
+	string prompt = tr("updater.sounds_not_found_prompt", "Os sons do jogo nÃƒÂ£o foram encontrados. Deseja fazer o download dos sons do jogo? Pressione Y ou Enter para Sim, ou Escape para continuar sem sons.");
 	speak(prompt);
 	while (key_down(KEY_RETURN) || key_down(KEY_NUMPAD_ENTER) || kb_down("use") || kb_down("menu_activate")) wait(5);
 
@@ -552,7 +478,7 @@ bool check_and_prompt_missing_sounds()
 	string sound_file = UPDATE_TEMP_DIR + "/sounds.zip";
 	if (file_exists(sound_file) && file_get_size(sound_file) > 1048576 && validate_sound_archive(sound_file))
 	{
-		speak(tr("updater.sound_already_downloaded", "Pacote de sons já baixado. Iniciando extração."));
+		speak(tr("updater.sound_already_downloaded", "Pacote de sons jÃƒÂ¡ baixado. Iniciando extraÃƒÂ§ÃƒÂ£o."));
 	}
 	else
 	{
@@ -575,14 +501,13 @@ bool check_and_prompt_missing_sounds()
 			bypass_missing_sounds_check = true;
 			return false;
 		}
-		speak(tr("updater.download_complete", "Download concluído com sucesso."));
+		speak(tr("updater.download_complete", "Download concluÃƒÂ­do com sucesso."));
 	}
 
 	speak(tr("updater.extracting_sounds", "Extraindo o pacote de sons. Aguarde..."));
 	string extract_dir = UPDATE_TEMP_DIR + "/sound_bootstrap";
 	if (!extract_sound_archive(sound_file, extract_dir, true))
 	{
-		log_updater_error("bootstrap_sounds", "extract_sound_archive returned false for " + sound_file);
 		speak(tr("updater.sound_extract_failed", "The sound archive could not be extracted."));
 		if (file_exists(sound_file)) file_delete(sound_file);
 		cleanup_update_temp();
@@ -604,7 +529,7 @@ bool check_and_prompt_missing_sounds()
 
 	if (are_game_sounds_installed())
 	{
-		speak(tr("updater.extraction_complete", "Extração concluída com sucesso. O jogo agora será reiniciado."));
+		speak(tr("updater.extraction_complete", "ExtraÃƒÂ§ÃƒÂ£o concluÃƒÂ­da com sucesso. O jogo agora serÃƒÂ¡ reiniciado."));
 		if (file_exists(sound_file)) file_delete(sound_file);
 		cleanup_update_temp();
 		wait_for_update_complete_sound();
@@ -809,7 +734,7 @@ bool apply_game_update(update_item@ item)
 	speak(tr("updater.game_restart"));
 	wait_for_update_complete_sound();
 	updater_process@ installer_process = start_hidden_powershell("", UPDATE_TEMP_DIR + "/install_game_update.ps1");
-	if (installer_process is null || !installer_process.valid || !run("powershell.exe", installer_process.ps_args, false, true))
+	if (installer_process is null || !installer_process.valid)
 	{
 		speak(tr("updater.game_installer_launch_failed"));
 		return false;
@@ -903,7 +828,6 @@ bool apply_sounds_update(update_item@ item)
 	string extract_dir = UPDATE_TEMP_DIR + "/extracted";
 	if (!extract_sound_archive(temp_zip, extract_dir, true))
 	{
-		log_updater_error("update_sounds", "extract_sound_archive returned false for " + temp_zip);
 		speak(tr("updater.sound_extract_failed", "The sound archive could not be extracted. Existing sounds were kept."));
 		cleanup_update_temp();
 		return false;
@@ -921,8 +845,7 @@ bool apply_sounds_update(update_item@ item)
 	if (extracted_dirs !is null) extracted_count += extracted_dirs.length();
 	if (source_dir == "" || extracted_count == 0 || !sound_directory_is_valid(source_dir))
 	{
-		log_updater_error("update_sounds", "Invalid extracted sound dir: source_dir='" + source_dir + "', count=" + extracted_count);
-		speak(tr("updater.sound_extract_failed", "O pacote de sons não pôde ser extraído. Os sons atuais foram mantidos."));
+		speak(tr("updater.sound_extract_failed", "O pacote de sons nÃƒÂ£o pÃƒÂ´de ser extraÃƒÂ­do. Os sons atuais foram mantidos."));
 		cleanup_update_temp();
 		return false;
 	}
@@ -1093,7 +1016,6 @@ int fetch_manifest(string&out body, string&out error_message)
 
 bool check_for_updates(bool interactive = true)
 {
-	if (!SCRIPT_COMPILED) return false;
 	load_updater_settings();
 
 	if (interactive) speak(tr("updater.checking"));
