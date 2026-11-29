@@ -265,6 +265,11 @@ void use(string item)
 
 	if (it.is_health_orb)
 	{
+		if (health >= maxhealth)
+		{
+			speak(tr("inventory.health_already_full"));
+			return;
+		}
 		activate_health_orb(it);
 		give(item, -1);
 		return;

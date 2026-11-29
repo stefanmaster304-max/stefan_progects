@@ -348,8 +348,6 @@ bool item_edit_form(string item_id, bool is_new, bool view_only, string chosen_c
 		btn_orb_break = form.create_button("orb &break sound (NPC attack)" + get_snd_count_label(it.orb_sound_break));
 		btn_orb_end = form.create_button("orb &end sound" + get_snd_count_label(it.orb_sound_end));
 		btn_use = form.create_button("&use sound" + get_snd_count_label(it.sound_use));
-		btn_open = form.create_button("&open sound" + get_snd_count_label(it.sound_open));
-		btn_close = form.create_button("&close sound" + get_snd_count_label(it.sound_close));
 		btn_pickup = form.create_button("&pickup sound" + get_snd_count_label(it.sound_pickup != "" ? it.sound_pickup : it.sound_loot));
 	}
 	else if (it.category == "ammo")
@@ -422,14 +420,19 @@ bool item_edit_form(string item_id, bool is_new, bool view_only, string chosen_c
 		form.monitor();
 
 		// The health restore amount is only shown while its checkbox is checked.
-		if (cb_restore_health != -1 && in_heal != -1)
+		bool v_orb = (cb_health_orb != -1 && form.is_checked(cb_health_orb));
+		if (cb_restore_health != -1) form.set_state(cb_restore_health, !v_orb, !v_orb);
+		if (in_heal != -1)
 		{
-			bool v_health = form.is_checked(cb_restore_health);
+			bool v_health = (!v_orb && cb_restore_health != -1 && form.is_checked(cb_restore_health));
 			form.set_state(in_heal, v_health, v_health);
+		}
+		if (btn_use != -1 && (it.category == "consumables" || it.category == "medical items" || it.category == "medicinal items" || it.category == "itens medicinais"))
+		{
+			form.set_state(btn_use, !v_orb, !v_orb);
 		}
 		if (cb_health_orb != -1)
 		{
-			bool v_orb = form.is_checked(cb_health_orb);
 			if (in_orb_dur != -1) form.set_state(in_orb_dur, v_orb, v_orb);
 			if (in_orb_tick != -1) form.set_state(in_orb_tick, v_orb, v_orb);
 			if (in_orb_heal != -1) form.set_state(in_orb_heal, v_orb, v_orb);

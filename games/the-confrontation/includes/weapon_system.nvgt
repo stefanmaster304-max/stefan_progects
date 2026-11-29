@@ -113,6 +113,7 @@ void fire_current_weapon()
 	// Strictly respect the weapon's configured firetime: never fire earlier than firetime
 	if (weapon_fire_timer.elapsed < w.firetime) return;
 	weapon_fire_timer.restart();
+	interrupt_health_orb_by_npc_attack();
 	weapon_next_fire_interval = w.firetime;
 
 	double res_mult = 1.0;
